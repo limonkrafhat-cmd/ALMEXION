@@ -478,6 +478,14 @@ body::before{display:none!important}
 .jfoot{display:flex;align-items:center;gap:16px;color:#9a8fc0;letter-spacing:.4em;font-size:12px;padding:6px 4px 0}
 .jfoot i{flex:1;height:1px;background:#4a2a99}
 @media(max-width:900px){.jgrid,.jbot,.jgrid2{grid-template-columns:1fr}.jh .tgl,.jh .qt{display:none}.jf .jg3{grid-template-columns:1fr}.jh h1{font-size:28px}}
+
+.mxfly .swr{display:flex;flex-wrap:wrap;gap:10px;padding:4px 14px 12px}
+.mxfly .sw{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #2c1b58;flex:none}
+.mxfly .sw.on{border-color:#fff}
+.mxfly .sw2{width:44px;height:34px;padding:0;justify-content:center;border-radius:8px;background:#0d0820;border:1px solid #2c1b58}
+.mxfly .sw2.on{background:#3a1a8a;border-color:#6d3de0}
+.mxfly .mxcr{display:flex;align-items:center;gap:12px;padding:2px 14px 10px;color:#e6dcff;font-size:14px}
+.mxfly .mxcr input{width:38px;height:30px;padding:0;border:0;background:none;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1036,10 +1044,14 @@ h+='<i class="sep"></i>'+`<button class="${MKT.tool==='erase'?'on':''}" data-a="
 +((MKT.tool==='long'||MKT.tool==='short')?`<button class="rrb" data-a="mxrr" title="Соотношение риск/прибыль">1:${MKT.rr}</button>`:'');
 el.innerHTML=h;
 let fl=$('#mxfly');if(!fl){fl=document.createElement('div');fl.id='mxfly';fl.className='mxfly';el.parentElement.appendChild(fl)}
+if(MKT.open==='color'){const T=cTheme(),cc=mxCol(),bt=el.querySelector('[data-a="mxcol"]');fl.style.display='block';fl.style.top=Math.max(4,(bt?bt.offsetTop-el.scrollTop:4)-150)+'px';
+fl.innerHTML=`<h6>ЦВЕТ РИСУНКА</h6><div class="swr">${['#a78bfa','#8b5cff','#22c55e','#ef4444','#f5b942','#ffffff','#38bdf8','#f472b6','#fb923c','#94a3b8'].map(c=>`<button class="sw ${c===cc?'on':''}" data-a="mxsetc" data-i="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div><div class="mxcr"><input type="color" id="mxcin" value="${/^#[0-9a-f]{6}$/i.test(cc)?cc:'#a78bfa'}"><span>Свой цвет</span></div><h6>ТОЛЩИНА</h6><div class="swr">${[1,2,3,4].map(w=>`<button class="sw2 ${(T.dw||2)==w?'on':''}" data-a="mxsetw" data-i="${w}">${w}</button>`).join('')}</div>`;
+const cv0=$('#chcv');if(cv0)cv0.style.cursor=MKT.tool==='cross'?'crosshair':'cell';return}
 const g=TG.find(x=>x[0]===MKT.open);
 if(!g){fl.style.display='none'}else{const k=TG.indexOf(g);fl.style.display='block';const bt=el.querySelector('[data-i="'+g[0]+'"]');fl.style.top=Math.max(4,(bt?bt.offsetTop-el.scrollTop:k*40)-2)+'px';
-fl.innerHTML=g[2].map((sec,j)=>(sec[0]?`<h6>${sec[0]}</h6>`:'')+sec[1].map(id=>{const t=T(id);return `<button class="${MKT.tool===id?'on':''}" data-a="mxtool" data-i="${id}">${svg(t[2])}<span>${t[1]}</span></button>`}).join('')).join(j?'':'')}
+fl.innerHTML=g[2].map((sec,j)=>(sec[0]?`<h6>${sec[0]}</h6>`:'')+sec[1].map(id=>{const t=T(id);return `<button class="${MKT.tool===id?'on':''}" data-a="mxtool" data-i="${id}">${svg(t[2])}<span>${t[1]}</span></button>`}).join('')).join('')}
 const cv=$('#chcv');if(cv)cv.style.cursor=MKT.tool==='cross'?'crosshair':'cell'}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='mxcin'){const T=cTheme();T.dc=e.target.value;cSave();mxReq();const d=document.querySelector('.cdot');if(d)d.style.background=T.dc}});
 document.addEventListener('pointerdown',e=>{if(MKT&&MKT.open&&!e.target.closest('#mxtools,#mxfly')){MKT.open=null;mxTools()}});
 V.mk=()=>`<div class="tw"><div class="mxh"><div><h1>Рынки</h1><div class="mu">Актуальные цены, графики и аналитика в реальном времени</div></div><div class="mxr"><div class="bnb"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l3 3-3 3-3-3zM6 9l3 3-3 3-3-3zM18 9l3 3-3 3-3-3zM12 15l3 3-3 3-3-3z" fill="#f3ba2f"/></svg><b>Binance</b><span id="mxst" class="st">● Подключение…</span></div><button class="usdb" id="usdb" data-a="usd">${MKT.cur} ▾</button></div></div>
 <div class="mxg"><div class="card mxc" id="mxcard"><div class="mxt" id="mxt"></div><div class="mxs2" id="mxs2"></div><div class="mxb"><div class="mxtools" id="mxtools"></div><div class="mxcv"><div class="mxleg" id="mxleg"></div><canvas id="chcv"></canvas></div></div></div>
@@ -1220,7 +1232,7 @@ mxadd(){mxPicker(true)},mxpick(){mxPicker(false)},
 mxtool(i){MKT.tool=i;MKT.cur2=null;MKT.gs=MKT.gs||{};const g=TG.find(x=>x[2].some(q=>q[1].includes(i)));if(g)MKT.gs[g[0]]=i;MKT.open=null;mxTools()},mxgrp(i){MKT.open=MKT.open===i?null:i;mxTools()},
 mxundo(){mxLoadDr();MKT.dr[MKT.sym].pop();mxSaveDr();mxReq()},
 async mxclear(){mxLoadDr();if(!(MKT.dr[MKT.sym]||[]).length)return;const r=await modal('Удалить все рисунки на этом графике?',[['Удалить всё','d',1]]);if(r){MKT.dr[MKT.sym]=[];mxSaveDr();mxReq()}},
-mxcol(){MKT.ci++;mxTools()},mxrr(){const a=[1,1.5,2,3,4],k=a.indexOf(MKT.rr);MKT.rr=a[(k+1)%a.length];mxTools()},
+mxcol(){MKT.open=MKT.open==='color'?null:'color';mxTools()},mxsetc(i){const T=cTheme();T.dc=i;cSave();mxReq();mxTools()},mxsetw(i){const T=cTheme();T.dw=+i;cSave();mxReq();mxTools()},mxrr(){const a=[1,1.5,2,3,4],k=a.indexOf(MKT.rr);MKT.rr=a[(k+1)%a.length];mxTools()},
 async usd(){const r=await modal('Валюта',[['USD','USD'],['EUR','EUR'],['GBP','GBP']]);if(!r)return;MKT.cur=r.v;const b=$('#usdb');if(b)b.textContent=r.v+' ▾';mxList();mxCards();mxHeadPx();mxReq()}});
 
 /* ---------- челленджи: ежедневные, недельные и по уровням ---------- */
@@ -1765,7 +1777,7 @@ Object.assign(A_,{
  mxtab(i){_tab(i);if(i==='crypto'&&Date.now()-(MKT.spotAt||0)>20000)fetchAllSpot().then(()=>mxList());if(['fut','com','stk'].includes(i)&&MKT.futOk)mxFetchF().then(()=>mxList())},
  mxset(){mxSettings()},
  mxlive(){MKT.view.off=0;mxReq()},
- mxcol(){const T=cTheme();T.dc='';cSave();MKT.ci++;mxTools()},
+ mxcol(){MKT.open=MKT.open==='color'?null:'color';mxTools()},mxsetc(i){const T=cTheme();T.dc=i;cSave();mxReq();mxTools()},mxsetw(i){const T=cTheme();T.dw=+i;cSave();mxReq();mxTools()},
  mxtype(){const T=cTheme(),k=TYPES[(TYPES.indexOf(T.type)+1)%TYPES.length];T.type=k;cSave();mxReq();toast(TNAME2[k])},
  mxfs(){const c=$('#mxcard');if(!c)return;if(c.classList.contains('mxfs'))return closeFs();
   c.classList.add('mxfs');document.body.classList.add('mxfsb');MKT.hs.push('fs');hist('fs');
