@@ -1022,6 +1022,7 @@ function pxFmt(v,s){const b=mxBase(s||MKT.sym);if(!isFinite(v))return '…';if(F
 if(v>=1000)return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});if(v>=10)return v.toFixed(2);if(v>=1)return v.toFixed(4);return v.toFixed(Math.min(10,Math.max(4,3-Math.floor(Math.log10(v)))))}
 const shortN=v=>v>=1e9?(v/1e9).toFixed(2)+' млрд':v>=1e6?(v/1e6).toFixed(2)+' млн':v>=1e3?(v/1e3).toFixed(1)+' тыс':v.toFixed(0);
 function mxFx(){if(MKT.cur==='USD')return 1;const p=px[MKT.cur==='EUR'?'EURUSDT':'GBPUSDT'];return p&&p.c?1/p.c:1}
+function niceStep2(r){const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
 const mxReq=()=>{if(!MKT.raf)MKT.raf=requestAnimationFrame(()=>{MKT.raf=0;mxDraw()})};
 var mxCol=()=>PAL[MKT.ci%PAL.length];
@@ -1501,7 +1502,7 @@ window.mxSub=function(s){const c=YMAP.get(s);return c?c.n:_mxSub(s)};
 
 /* ---------- тема графика (у каждого пользователя своя) ---------- */
 const TYPES=['c','h','b','ha','l','a'],TNAME2={c:'Свечи',h:'Пустые свечи',b:'Бары',ha:'Heikin Ashi',l:'Линия',a:'Область'};
-const DEFT={bg:'#131722',bg2:'#1c2030',grad:false,grid:'#2a2e39',gridH:true,gridV:true,text:'#787b86',up:'#089981',dn:'#f23645',upB:'#089981',dnB:'#f23645',upW:'#089981',dnW:'#f23645',border:false,type:'c',line:'#2962ff',cross:'#758696',dash:true,tag:'#363a45',lastLine:true,volA:.32,wm:false,ma:'#ff9800',ema:'#2962ff',iw:1.5,dc:'',dw:2};
+const DEFT={bg:'#131722',bg2:'#1c2030',grad:false,grid:'#2a2e39',gridH:true,gridV:true,text:'#787b86',up:'#089981',dn:'#f23645',upB:'#089981',dnB:'#f23645',upW:'#089981',dnW:'#f23645',border:false,type:'c',line:'#2962ff',cross:'#758696',dash:true,tag:'#363a45',lastLine:true,volA:.32,wm:false,ma:'#ff9800',ema:'#2962ff',iw:1.5,dc:'',dw:2,pg:22};
 const COLK=['bg','bg2','grid','text','up','dn','upB','dnB','upW','dnW','line','cross','tag','ma','ema'],HEX=/^#[0-9a-f]{6}$/i;
 const PRE={
  almex:{n:'Almexion',bg:'#0b0716',grid:'#1d1338',text:'#9a8fc0',up:'#22c55e',dn:'#ef4444',line:'#a78bfa',cross:'#6b5a99',tag:'#3b2a73',ma:'#f5b942',ema:'#38bdf8'},
@@ -1516,7 +1517,7 @@ function sane(o){const T=Object.assign({},DEFT);o=o&&typeof o==='object'?o:{};
   else if(k==='type'){if(TYPES.includes(v))T[k]=v}
   else if(typeof d==='boolean')T[k]=!!v;
   else if(typeof d==='number'){const n=+v;if(isFinite(n))T[k]=n}}
- T.volA=clamp(T.volA,.05,1);T.iw=clamp(T.iw,1,4);T.dw=clamp(T.dw,1,5);return T}
+ T.volA=clamp(T.volA,.05,1);T.iw=clamp(T.iw,1,4);T.dw=clamp(T.dw,1,5);T.pg=clamp(+T.pg||22,12,80);return T}
 const themeKey=()=>'almex_chart_'+(uid||'guest');
 function cTheme(){const k=themeKey();if(MKT.T&&MKT.Tk===k)return MKT.T;let l=null,s=null;
  try{l=JSON.parse(localStorage.getItem(k))}catch(e){}
@@ -1560,13 +1561,15 @@ window.mxDraw=function(){
  MKT.sc={lo,hi,pT,ch:chh,fx,pL,bw,t0:tOf(start),ivMs:iv,start,n,t2s:t=>idxOf(t)-start,s2t:k=>tOf(k+start)};
  /* сетка и подписи */
  x.lineWidth=1;x.font='11px system-ui,sans-serif';x.textBaseline='middle';x.textAlign='left';x.setLineDash([]);
- const st=niceStep((hi-lo)/6);x.strokeStyle=T.grid;x.fillStyle=T.text;
- for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){const yy=Math.round(Y(v))+.5;if(T.gridH){x.beginPath();x.moveTo(pL,yy);x.lineTo(W-pR,yy);x.stroke()}x.fillText(pxFmt(v,MKT.sym),W-pR+8,yy)}
- const ev=Math.max(1,Math.ceil(90/bw));x.textAlign='center';
- for(let idx=Math.ceil(start/ev)*ev;idx<end;idx+=ev){const k=idx-start,dt=new Date(tOf(idx)),xx=Math.round(X(k))+.5,dm=dt.getDate()+'.'+String(dt.getMonth()+1).padStart(2,'0');
-  const lb=MKT.iv==='1d'||(dt.getHours()===0&&dt.getMinutes()===0)?dm:String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
-  if(T.gridV){x.strokeStyle=T.grid;x.beginPath();x.moveTo(xx,pT);x.lineTo(xx,H-pB);x.stroke()}
-  x.fillStyle=T.text;x.fillText(lb,xx,H-pB/2)}
+ const st=niceStep2((hi-lo)*T.pg/chh);x.strokeStyle=T.grid;x.fillStyle=T.text;
+ for(let k=Math.ceil(lo/st-1e-9),k1=Math.floor(hi/st+1e-9);k<=k1;k++){const v=+(k*st).toPrecision(12),yy=Math.round(Y(v))+.5;if(T.gridH){x.beginPath();x.moveTo(pL,yy);x.lineTo(W-pR,yy);x.stroke()}x.fillText(pxFmt(v,MKT.sym),W-pR+8,yy)}
+ x.textAlign='center';
+ {const need=(W<520?64:84)*iv/bw,MS=[1,2,5,10,15,30,60,120,180,240,360,720,1440,4320,10080].map(m=>m*6e4),tS=tOf(start),tE=tOf(end),tz=new Date(tS).getTimezoneOffset()*6e4,
+ mon=d=>d.toLocaleDateString('ru',{month:'short'}).replace('.',''),
+ tick=(t,txt,bold)=>{const xx=Math.round(X(idxOf(t)-start))+.5;if(xx<pL+10||xx>W-pR-10)return;if(T.gridV){x.strokeStyle=T.grid;x.beginPath();x.moveTo(xx,pT);x.lineTo(xx,H-pB);x.stroke()}x.fillStyle=T.text;x.font=(bold?'700 ':'')+'11px system-ui,sans-serif';x.fillText(txt,xx,H-pB/2)};
+ if(need>864e5*10){const mm=need>864e5*150?6:need>864e5*75?3:need>864e5*40?2:1,d0=new Date(tS);d0.setDate(1);d0.setHours(0,0,0,0);for(const d=new Date(d0);d.getTime()<=tE;d.setMonth(d.getMonth()+1)){if(d.getMonth()%mm)continue;tick(d.getTime(),d.getMonth()?mon(d):String(d.getFullYear()),!d.getMonth())}}
+ else{const step=MS.find(m=>m>=need&&m>=iv)||MS[MS.length-1];for(let t=Math.ceil((tS-tz)/step)*step+tz;t<=tE;t+=step){const dt=new Date(t),mid=!dt.getHours()&&!dt.getMinutes(),day=step>=864e5||mid;tick(t,day?(dt.getDate()===1&&step<864e5*7?mon(dt):dt.getDate()+'.'+String(dt.getMonth()+1).padStart(2,'0')):String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0'),day)}}
+ x.font='11px system-ui,sans-serif'}
  if(T.wm){x.save();x.globalAlpha=.07;x.fillStyle=T.text;x.font='800 '+Math.round(Math.min(cw,chh)/5)+'px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(lab(MKT.sym),pL+cw/2,pT+chh/2);x.restore()}
  /* объём */
  if(MKT.ind.vol){let mv=0;for(let i=i0;i<i1;i++)if(D[i].v>mv)mv=D[i].v;
@@ -1733,7 +1736,7 @@ function cfgHTML(T){
 <h4>Свечи · падение</h4>${c('dn','Тело')}${c('dnB','Граница')}${c('dnW','Фитиль')}
 ${t('border','Рисовать границу свечей')}${c('line','Цвет линии и области')}
 <h4>Фон</h4>${c('bg','Цвет фона')}${t('grad','Градиент')}${c('bg2','Нижний цвет градиента')}
-<h4>Сетка и шкалы</h4>${t('gridH','Горизонтальные линии')}${t('gridV','Вертикальные линии')}${c('grid','Цвет сетки')}${c('text','Цвет подписей')}
+<h4>Сетка и шкалы</h4>${t('gridH','Горизонтальные линии')}${t('gridV','Вертикальные линии')}${c('grid','Цвет сетки')}${c('text','Цвет подписей')}${r('pg','Расстояние между линиями цены, px (меньше = чаще)',12,80,2)}
 <h4>Прочее</h4>${t('lastLine','Линия последней цены')}${t('wm','Водяной знак')}${r('volA','Прозрачность объёма',.05,1,.05)}${c('cross','Цвет перекрестия')}${t('dash','Перекрестие пунктиром')}${c('tag','Фон меток на шкалах')}
 <h4>Индикаторы</h4>${c('ma','Цвет MA20')}${c('ema','Цвет EMA50')}${r('iw','Толщина линий',1,4,.5)}
 <h4>Инструменты рисования</h4><label class="cfr"><span>Цвет по умолчанию</span><input type="color" data-k="dc" value="${T.dc||PAL[MKT.ci%PAL.length]}"></label>${r('dw','Толщина линий',1,5,1)}
