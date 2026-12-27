@@ -1205,8 +1205,7 @@ const inp=`<div class="cs"><label class="fl rb" aria-label="Фото">${ic('img'
 return `<div class="cw ${ch||g?'o':''}"><div class="cl"><div class="row" style="padding:14px 14px 6px;justify-content:space-between"><div class="u" style="font-size:18px">Чаты</div><button class="plus" data-a="gnew" aria-label="Создать группу">+</button></div>${gl}${fl}${gl||fl?'':'<div class="mu" style="padding:16px;line-height:1.5">Подпишись на людей во вкладке «Люди», и они появятся здесь. Кнопка «+» создаёт группу.</div>'}</div>
 <div class="cb">${g?`<div class="ch"><button class="bk" data-a="back">←</button><div class="av">${ic('fr')}</div><div style="flex:1;min-width:0"><div class="u">${esc(g.name)}</div><div class="mu">${gm.length} участн.</div></div><button class="sm call" data-a="gcall">${ic('phone','s')} Позвонить</button></div><div class="ms" id="ms"></div>${inp}`:ch?`<div class="ch"><button class="bk" data-a="back">←</button>${avd(ch.name,'',ch.avatar,ch.id)}<div><div class="u">${esc(ch.name)}</div><div class="mu" id="stat"></div></div></div><div class="ms" id="ms"></div>${inp}`:'<div class="ms" style="place-content:center;text-align:center;color:var(--m)">Выбери чат слева</div>'}</div></div>`},
 fr(){return `<div class="w"><input class="in" id="fs" placeholder="Введи ник, например alex_trade"><div id="plist"><div class="card sk"></div></div></div>`},
-me(){return `<div class="w"><div class="card"><div class="row">${av(me.name,'big',me.avatar)}<div><div class="u" style="font-size:22px">${esc(me.name)}</div><div class="mu">@${esc(me.username)}</div><label class="fl" style="margin-top:8px">${ic('img','s')} Фото профиля<input type="file" id="pph" accept="image/*" hidden></label></div></div>
-<div class="st"><div><b>${followers}</b><span class="mu">подписчиков</span></div><div><b>${follow.size}</b><span class="mu">подписок</span></div></div></div>
+me(){return `<div class="w">${phead()}
 <div class="card"><div class="u" style="margin-bottom:12px">Настройки аккаунта</div><input class="in" id="enm" value="${esc(me.name)}" maxlength="30" placeholder="Имя"><input class="in" id="ebio" value="${esc(me.bio||'')}" maxlength="90" placeholder="О себе">
 <div class="chips" id="ech">${STY.map(s=>`<button class="chip ${(me.styles||[]).includes(s)?'on':''}" data-a="est" data-i="${s}">${s}</button>`).join('')}</div><div class="err" id="eok"></div><button class="pri" data-a="psave">Сохранить</button></div>
 <div class="card"><div class="u" style="margin-bottom:12px">Безопасность</div><button class="m" data-a="pw">Сменить пароль</button><button class="m" data-a="outall">Выйти со всех устройств</button><button class="m dg" data-a="delacc">Удалить аккаунт</button></div>
@@ -2335,5 +2334,48 @@ A_.pnl=()=>{const t=jr.find(t=>t.id==$('#pnl_s').value);if(t)card(t)};
 const view=V.jr;V.jr=function(){return view.call(V)+(jr.length?`<div class="w"><div class="kx"><h4>PnL-карточка</h4><div class="row"><select class="in" id="pnl_s">${jr.map(t=>{const p=jPl(t);return `<option value="${esc(String(t.id))}">${esc(t.sym)}, ${new Date(t.d).toLocaleDateString('ru')}${p?', '+sg(p.v,p.u):''}</option>`}).join('')}</select><button class="sm" data-a="pnl">Создать карточку</button></div></div></div>`:'')};
 })();
 </script>
+<style>
+.ph{background:#0e0820;border:1px solid #3a2378;border-radius:20px;overflow:hidden;margin-bottom:14px}
+.ph .cv{height:120px}
+.ph .bd{padding:0 18px 18px}
+.ph .top{margin-top:-36px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ph .tag{display:inline-block;background:#1b1038;border:1px solid #4d2ba8;border-radius:20px;padding:3px 10px;font-size:12px;margin:8px 6px 0 0}
+.ph .tag.off{opacity:.4}
+.ph .kst{margin:14px 0 0}
+</style>
+<script>
+(()=>{
+const C=['#3b3163,#171329','#2c4a45,#121c1f','#52394a,#1b141d','#2e415c,#121824'];
+const key=()=>'almex_cv_'+uid,cur=()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}};
+window.phead=()=>{
+const all=jr.map(t=>({t,p:jPl(t)})).filter(x=>x.p),u=all.some(x=>x.p.u==='R')?'R':'%',a=all.filter(x=>x.p.u===u);
+const sum=a.reduce((n,x)=>n+x.p.v,0),w=a.filter(x=>x.p.v>0).length,l=a.filter(x=>x.p.v<0).length;
+const st=(n,v,c='')=>`<div>${n}<b class="${c}">${v}</b></div>`;
+const ach=[['Первая сделка',jr.length>=1],['10 сделок',jr.length>=10],['50 сделок',jr.length>=50],['5 плюсовых',w>=5],['В плюсе',sum>0]];
+return `<div class="ph"><div class="cv" style="background:linear-gradient(135deg,${C[cur()]})"></div><div class="bd">
+<div class="top">${av(me.name,'big',me.avatar)}<div>${C.map((c,i)=>`<button data-a="cover" data-i="${i}" aria-label="Обложка ${i+1}" style="width:24px;height:24px;border-radius:50%;border:2px solid ${i===cur()?'#fff':'transparent'};background:linear-gradient(135deg,${c});margin-left:6px;cursor:pointer"></button>`).join('')}</div></div>
+<div class="u" style="font-size:24px;margin-top:10px">${esc(me.name)}</div><div class="mu">@${esc(me.username)}</div>
+${me.bio?`<div style="margin-top:8px">${esc(me.bio)}</div>`:''}
+<div><span class="tag">${esc(String(plan||'free').toUpperCase())}</span>${(me.styles||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>
+<label class="fl" style="margin-top:10px">${ic('img','s')} Фото профиля<input type="file" id="pph" accept="image/*" hidden></label>
+<div class="kst">${st('Подписчики',followers)}${st('Подписки',follow.size)}${st('Сделки',jr.length)}${st('Винрейт',w+l?Math.round(w/(w+l)*100)+'%':'—')}${st('Итог PnL',a.length?(sum>0?'+':'')+(+sum.toFixed(2))+u:'—',sum>0?'g':sum<0?'r':'')}</div>
+<div style="margin-top:6px">${ach.map(([n,ok])=>`<span class="tag ${ok?'':'off'}">${ok?'✓ ':''}${n}</span>`).join('')}</div>
+</div></div>`};
+A_.cover=i=>{try{localStorage.setItem(key(),i)}catch(e){}render()};
+})();
+</script>
+<style>.ph .kst b.g{color:#2ee57c}.ph .kst b.r{color:#ff5468}</style>
+<style>/* спокойный профиль */
+.ph{background:#100e19;border:1px solid #24202f;border-radius:24px;box-shadow:0 12px 32px #0004}
+.ph .cv{height:104px}
+.ph .bd{padding:0 26px 26px;line-height:1.5}
+.ph .u{font-weight:600;letter-spacing:-.01em}
+.ph .tag{background:transparent;border:1px solid #2d2840;color:#bcb6d0;padding:4px 12px;font-weight:500}
+.ph .tag.off{opacity:1;color:#625c77;border-style:dashed}
+.ph .kst{gap:0;margin:22px 0 14px;padding:14px 0;border-top:1px solid #24202f;border-bottom:1px solid #24202f}
+.ph .kst div{background:none;border-radius:0;padding:4px 6px;text-align:center;color:#85809a}
+.ph .kst b{font-weight:600;color:#e9e6f2}
+.ph .kst b.g{color:#7fd1a5}.ph .kst b.r{color:#e58c97}
+</style>
 </body>
 </html>
